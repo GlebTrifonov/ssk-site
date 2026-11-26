@@ -104,7 +104,7 @@
 ### 9.2.1 Перед деплоем: защита и мелочи
 
 - [x] Лимит на вход в админку в nginx (`location ~ /login/$`, 429)
-- [ ] Адрес админки из `.env` вместо `/admin/`
+- [x] Адрес админки из `.env` вместо `/admin/` (`ADMIN_URL`)
 - [ ] `restart: unless-stopped` у сервисов
 - [ ] Число воркеров gunicorn из `.env` (на VPS с 1 ГБ — 2)
 - [ ] `ManifestStaticFilesStorage`: хеш в имени CSS/JS
