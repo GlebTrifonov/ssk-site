@@ -48,6 +48,7 @@ SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)
 # Not using HSTS for subdomains or the preload list
 SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
+ADMIN_URL = env.str("ADMIN_URL", default="admin/")
 
 # Application definition
 
