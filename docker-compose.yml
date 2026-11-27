@@ -1,5 +1,6 @@
 services:
   web:
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
@@ -17,6 +18,7 @@ services:
         max-size: "10m"
         max-file: "3"
   nginx:
+    restart: unless-stopped
     image: nginx:1.27
     ports:
       - "80:80"
@@ -32,6 +34,7 @@ services:
         max-size: "10m"
         max-file: "3"
   db:
+    restart: unless-stopped
     image: postgres:17
     env_file: .env
     volumes:
