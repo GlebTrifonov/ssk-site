@@ -105,7 +105,7 @@
 
 - [x] Лимит на вход в админку в nginx (`location ~ /login/$`, 429)
 - [x] Адрес админки из `.env` вместо `/admin/` (`ADMIN_URL`)
-- [ ] `restart: unless-stopped` у сервисов
+- [x] `restart: unless-stopped` у сервисов
 - [ ] Число воркеров gunicorn из `.env` (на VPS с 1 ГБ — 2)
 - [ ] `ManifestStaticFilesStorage`: хеш в имени CSS/JS
 - [ ] `favicon.ico`
