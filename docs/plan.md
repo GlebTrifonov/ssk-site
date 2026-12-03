@@ -109,7 +109,7 @@
 - [x] Число воркеров gunicorn из `.env` (на VPS с 1 ГБ — 2)
 - [x] `ManifestStaticFilesStorage`: хеш в имени CSS/JS
 - [x] `favicon.ico`
-- [ ] `client_max_body_size` в nginx: фото больше 1 МБ в админке (сейчас 413)
+- [x] `client_max_body_size` в nginx: фото больше 1 МБ в админке (было 413, теперь до 50 МБ на запрос)
 - [ ] От компании: текст политики (оператор — компания, передача заявок в Telegram), настоящие объекты с фото, согласие авторов отзывов
 
 ### 9.3 Staging: VPS + DuckDNS
