@@ -116,7 +116,7 @@
 
 - [x] `<title>` и `<meta name="description">` на страницах (блоки в `base.html`)
 - [x] Open Graph: превью ссылки в Telegram/Viber
-- [ ] `robots.txt`
+- [x] `robots.txt`
 - [ ] `sitemap.xml` (`django.contrib.sitemaps`)
 - [ ] Разметка организации (JSON-LD `LocalBusiness`), `width`/`height` у картинок
 - [ ] После деплоя: Google Search Console, Яндекс Вебмастер; от компании — карточки в Яндекс Бизнес и Google Business Profile
