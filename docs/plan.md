@@ -118,7 +118,7 @@
 - [x] Open Graph: превью ссылки в Telegram/Viber
 - [x] `robots.txt`
 - [x] `sitemap.xml` (`django.contrib.sitemaps`)
-- [ ] Разметка организации (JSON-LD `LocalBusiness`), `width`/`height` у картинок
+- [x] Разметка организации (JSON-LD `LocalBusiness`), `width`/`height` у картинок
 - [ ] После деплоя: Google Search Console, Яндекс Вебмастер; от компании — карточки в Яндекс Бизнес и Google Business Profile
 
 ### 9.3 Staging: VPS + DuckDNS
