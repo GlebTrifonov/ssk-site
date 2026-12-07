@@ -114,7 +114,7 @@
 
 ### 9.2.2 SEO-минимум до деплоя
 
-- [ ] `<title>` и `<meta name="description">` на страницах (блоки в `base.html`)
+- [x] `<title>` и `<meta name="description">` на страницах (блоки в `base.html`)
 - [ ] Open Graph: превью ссылки в Telegram/Viber
 - [ ] `robots.txt`
 - [ ] `sitemap.xml` (`django.contrib.sitemaps`)
