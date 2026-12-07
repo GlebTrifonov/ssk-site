@@ -42,6 +42,13 @@ def test_privacy_page_opens(client):
     assert response.status_code == 200
 
 
+def test_robots_txt(client):
+    response = client.get("/robots.txt")
+    assert response.status_code == 200
+    assert response["Content-Type"].startswith("text/plain")
+    assert "Sitemap: http://testserver/sitemap.xml" in response.content.decode()
+
+
 @pytest.mark.django_db
 def test_home_has_lead_form(client):
     response = client.get(reverse("home"))
