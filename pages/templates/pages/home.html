@@ -1,6 +1,34 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Главная{% endblock %}
+{% block title %}Монтаж инженерных сетей ОВ, ВК, НВК в Гродно — СанСтройКап{% endblock %}
+
+{% block description %}Субподряд и генподряд в Гродно и области: наружные и внутренние сети ВК, НВК, ОВ, котельные, тепло- и газоснабжение, ливнёвка, СОДК. Земляные работы.{% endblock %}
+
+{% block structured_data %}
+{% static 'img/og-image.png' as og_image %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["GeneralContractor", "HVACBusiness", "Plumber"],
+  "name": "СанСтройКап",
+  "description": "Строительно-монтажные работы: наружные и внутренние сети ВК, НВК, ОВ, котельные, тепло- и газоснабжение, ливнёвка, СОДК, земляные работы.",
+  "url": "{{ request.scheme }}://{{ request.get_host }}/",
+  "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'img/logo.jpg' %}",
+  "image": "{{ request.scheme }}://{{ request.get_host }}{{ og_image }}",
+  "telephone": "+375298308649",
+  "email": "ssk-teplo@mail.ru",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "ул. 1-я Трудовая, д. 10",
+    "addressLocality": "Гродно",
+    "addressRegion": "Гродненская область",
+    "addressCountry": "BY"
+  },
+  "areaServed": "Гродненская область"
+}
+</script>
+{% endblock %}
 
 {% block content %}
 <section id="lead" class="hero">
@@ -8,7 +36,7 @@
         <div class="row g-4 g-lg-5 align-items-center">
             <div class="col-lg-7">
                 <h1 class="hero-title">Инженерные системы для дома и здания</h1>
-                <p class="hero-lead">Отопление, водоснабжение и канализация в Гродно и области. Берёмся за объект целиком — от проекта до сдачи.</p>
+                <p class="hero-lead">Отопление, водоснабжение и канализация в Гродно и области. Строительно-монтажные работы — от монтажа до сдачи объекта.</p>
                 <ul class="hero-tags">
                     <li>Под ключ</li>
                     <li>Частные дома</li>

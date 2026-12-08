@@ -112,6 +112,15 @@
 - [x] `client_max_body_size` в nginx: фото больше 1 МБ в админке (было 413, теперь до 50 МБ на запрос)
 - [ ] От компании: текст политики (оператор — компания, передача заявок в Telegram), настоящие объекты с фото, согласие авторов отзывов
 
+### 9.2.2 SEO-минимум до деплоя
+
+- [x] `<title>` и `<meta name="description">` на страницах (блоки в `base.html`)
+- [x] Open Graph: превью ссылки в Telegram/Viber
+- [x] `robots.txt`
+- [x] `sitemap.xml` (`django.contrib.sitemaps`)
+- [x] Разметка организации (JSON-LD `LocalBusiness`), `width`/`height` у картинок
+- [ ] После деплоя: Google Search Console, Яндекс Вебмастер; от компании — карточки в Яндекс Бизнес и Google Business Profile
+
 ### 9.3 Staging: VPS + DuckDNS
 
 - [ ] VPS, SSH-доступ, Docker на сервере
