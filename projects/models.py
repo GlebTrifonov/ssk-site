@@ -1,5 +1,5 @@
 from django.db import models
-from PIL import Image
+from PIL import Image, ImageOps
 
 from services.models import Service
 
@@ -54,5 +54,6 @@ class ProjectImage(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         img = Image.open(self.image.path)
+        img = ImageOps.exif_transpose(img)
         img.thumbnail((1600, 1600))
         img.save(self.image.path)
