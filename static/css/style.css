@@ -325,3 +325,13 @@ html {
   font-size: 0.875rem;
   color: var(--bs-form-invalid-color);
 }
+
+.privacy {
+  max-width: 760px;
+}
+
+.privacy h2 {
+  margin: 32px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
