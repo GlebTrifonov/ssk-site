@@ -127,8 +127,9 @@
 - [ ] Страницы 404 и 500 (`500.html` без `{% url %}` и базы), тест
 - [ ] `max_length` у `Lead.message` (лимит сообщения Telegram — 4096)
 - [ ] Админка заявок: `consent` только для чтения и в `list_display`
-- [ ] nginx: `expires` для `/static/`, `gzip`
-- [ ] Уборка: `Service.image`, `MAILERS` в settings, пустые заглушки (`views.py`, `tests.py`, `pages/models.py`), `static/img/logo.svg`
+- [x] nginx: `expires` для `/static/`, `gzip`
+- [x] Уборка: `MAILERS` в settings, пустые заглушки, `static/img/logo.svg`
+- [ ] `Service.image`: удалить (миграция) или показывать на сайте
 
 До боевого запуска:
 
@@ -136,7 +137,8 @@
 - [ ] Контейнер не от root (`USER` в `Dockerfile`)
 - [ ] Мониторинг ошибок (письма `ADMINS` или Telegram) и проверка доступности (UptimeRobot)
 - [ ] CI: `makemigrations --check --dry-run`; Dependabot
-- [ ] nginx: `server_tokens off`, редирект http → https, один вариант адреса (с www или без)
+- [x] nginx: `server_tokens off`
+- [ ] nginx: редирект http → https, один вариант адреса (с www или без)
 
 ### 9.3 Staging: VPS + DuckDNS
 
