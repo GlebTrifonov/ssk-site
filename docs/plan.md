@@ -124,12 +124,12 @@
 ### 9.2.3 Перед деплоем: итоги аудита (ветка `feature/prelaunch-fixes`)
 
 - [x] Поворот фото по EXIF при сохранении (`ImageOps.exif_transpose`), тест
-- [ ] Страницы 404 и 500 (`500.html` без `{% url %}` и базы), тест
-- [ ] `max_length` у `Lead.message` (лимит сообщения Telegram — 4096)
-- [ ] Админка заявок: `consent` только для чтения и в `list_display`
+- [x] Страницы 404 и 500 (`500.html` без `{% url %}` и базы), тест
+- [x] `max_length` у `Lead.message` (лимит сообщения Telegram — 4096)
+- [x] Админка заявок: `consent` только для чтения и в `list_display`
 - [x] nginx: `expires` для `/static/`, `gzip`
 - [x] Уборка: `MAILERS` в settings, пустые заглушки, `static/img/logo.svg`
-- [ ] `Service.image`: удалить (миграция) или показывать на сайте
+- [x] `Service.image` удалено (миграция `RemoveField`)
 
 До боевого запуска:
 
