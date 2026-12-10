@@ -121,6 +121,25 @@
 - [x] Разметка организации (JSON-LD `LocalBusiness`), `width`/`height` у картинок
 - [ ] После деплоя: Google Search Console, Яндекс Вебмастер; от компании — карточки в Яндекс Бизнес и Google Business Profile
 
+### 9.2.3 Перед деплоем: итоги аудита (ветка `feature/prelaunch-fixes`)
+
+- [x] Поворот фото по EXIF при сохранении (`ImageOps.exif_transpose`), тест
+- [x] Страницы 404 и 500 (`500.html` без `{% url %}` и базы), тест
+- [x] `max_length` у `Lead.message` (лимит сообщения Telegram — 4096)
+- [x] Админка заявок: `consent` только для чтения и в `list_display`
+- [x] nginx: `expires` для `/static/`, `gzip`
+- [x] Уборка: `MAILERS` в settings, пустые заглушки, `static/img/logo.svg`
+- [x] `Service.image` удалено (миграция `RemoveField`)
+
+До боевого запуска:
+
+- [ ] Миниатюры для карточек объектов (сейчас в карточку 280×180 грузится фото 1600 px)
+- [ ] Контейнер не от root (`USER` в `Dockerfile`)
+- [ ] Мониторинг ошибок (письма `ADMINS` или Telegram) и проверка доступности (UptimeRobot)
+- [ ] CI: `makemigrations --check --dry-run`; Dependabot
+- [x] nginx: `server_tokens off`
+- [ ] nginx: редирект http → https, один вариант адреса (с www или без)
+
 ### 9.3 Staging: VPS + DuckDNS
 
 - [ ] VPS, SSH-доступ, Docker на сервере
