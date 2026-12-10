@@ -32,3 +32,11 @@ def test_lead_form_invalid_with_website(lead_data):
     result = form.is_valid()
     assert not result
     assert "website" in form.errors
+
+
+def test_lead_form_invalid_with_too_long_message(lead_data):
+    lead_data["message"] = "a" * 2001
+    form = LeadForm(data=lead_data)
+    result = form.is_valid()
+    assert not result
+    assert "message" in form.errors
