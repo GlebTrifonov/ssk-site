@@ -1,0 +1,19 @@
+# Дополнение к docker-compose.yml для сервера: HTTPS.
+# Включается строкой COMPOSE_FILE в .env на сервере.
+services:
+  nginx:
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/https.conf:/etc/nginx/conf.d/default.conf:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+  certbot:
+    image: certbot/certbot:v5.11.0
+    profiles: ["certbot"]
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+volumes:
+  letsencrypt:
+  certbot_www:
