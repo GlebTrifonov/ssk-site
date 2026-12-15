@@ -18,7 +18,7 @@
 5. Docker
 6. Домен на DuckDNS
 7. Код и `.env`, первый запуск по HTTP
-8. HTTPS — **отдельная задача в коде**
+8. HTTPS
 9. Боевые настройки в `.env`, `check --deploy`
 10. Закрыть staging от поисковиков — **отдельная задача в коде**
 11. Перенос данных и фото (если нужно)
@@ -210,14 +210,50 @@ docker compose exec web uv run --no-dev python manage.py createsuperuser
 
 Форма заявки по HTTP может не отправляться: в `CSRF_TRUSTED_ORIGINS` уже стоит https. Это нормально до шага 8.
 
-## 8. HTTPS — отдельная задача в коде
+## 8. HTTPS
 
-Делаем в ветке, как обычную задачу. Что понадобится:
+**Как устроено.** `docker-compose.https.yml` дополняет основной compose: открывает порт 443, подключает `nginx/https.conf` и добавляет `certbot`. Локально этот файл не используется. Сертификат всегда называется `site`, поэтому домен в конфиге nginx не прописан.
 
-- контейнер `certbot` в `docker-compose.yml` и общий volume для сертификатов;
-- в `nginx/default.conf`: `location /.well-known/acme-challenge/` для проверки домена, блок `server` на `443` с сертификатом, редирект `http → https`;
-- `443:443` в `ports:` у nginx;
-- продление сертификата по расписанию (сертификат живёт 90 дней).
+- [ ] Забрать код и включить дополнение. Дальше обычные команды `docker compose` сами берут оба файла.
+
+сервер, в `~/ssk-site`:
+```bash
+git pull
+echo 'COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml' >> .env
+```
+
+- [ ] Получить сертификат. nginx на минуту останавливаем: certbot сам отвечает на порту 80. Команда принимает условия Let's Encrypt.
+
+сервер:
+```bash
+docker compose stop nginx
+docker compose run --rm -p 80:80 certbot certonly --standalone --cert-name site -d <домен> --agree-tos --register-unsafely-without-email
+```
+
+Ждём `Successfully received certificate`.
+
+- [ ] Проверить конфиг и запустить:
+
+сервер:
+```bash
+docker compose run --rm nginx nginx -t
+docker compose up -d
+```
+
+- [ ] `https://<домен>` открывается с замком, `http://<домен>` перекидывает на https.
+
+- [ ] Проверить продление без настоящего запроса:
+
+сервер:
+```bash
+docker compose run --rm certbot renew --webroot -w /var/www/certbot --dry-run
+```
+
+- [ ] Продление по расписанию. Сертификат живёт 90 дней, certbot сам решает, пора ли. `crontab -e`, добавить строку:
+
+```
+0 5 * * * cd /home/deploy/ssk-site && docker compose run --rm -T certbot renew --webroot -w /var/www/certbot --quiet && docker compose exec -T nginx nginx -s reload
+```
 
 ## 9. Боевые настройки в `.env`, `check --deploy`
 

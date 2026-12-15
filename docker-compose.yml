@@ -25,6 +25,7 @@ services:
       - "80:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/common.conf:/etc/nginx/common.conf:ro
       - static_data:/app/staticfiles:ro
       - media_data:/app/media:ro
     depends_on:
