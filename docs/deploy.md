@@ -306,26 +306,20 @@ docker compose cp ~/media_backup/. web:/app/media
 
 **Зачем:** volume с базой живёт на одном диске. Удалил volume, сломался диск, ошибся с командой — данных нет.
 
-- [ ] Скрипт `~/backup.sh`: дамп базы с датой в имени, старше 7 дней — удалить.
+- [ ] Скрипт `scripts/backup_db.sh`: дамп базы с датой в имени в `~/backups`, старше 7 дней — удалить. Если дамп не удался, старые копии остаются.
 
-сервер:
+сервер, в `~/ssk-site`:
 ```bash
-mkdir -p ~/backups
-cat > ~/backup.sh << 'EOF'
-#!/bin/sh
-cd /home/deploy/ssk-site
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > /home/deploy/backups/ssk-$(date +%F).dump
-find /home/deploy/backups -name 'ssk-*.dump' -mtime +7 -delete
-EOF
-chmod +x ~/backup.sh
-~/backup.sh && ls -lh ~/backups
+sh scripts/backup_db.sh && ls -lh ~/backups
 ```
 
 - [ ] Расписание: `crontab -e`, добавить строку (каждый день в 03:00):
 
 ```
-0 3 * * * /home/deploy/backup.sh
+0 3 * * * sh /home/deploy/ssk-site/scripts/backup_db.sh >> /home/deploy/backup.log 2>&1
 ```
+
+Фото (`media`) в дамп не входят, их копировать отдельно.
 
 - [ ] Копия вне сервера — решить куда (ПК, облако). Пока вручную:
 
@@ -334,7 +328,15 @@ chmod +x ~/backup.sh
 scp deploy@<IP>:~/backups/* .\backups\
 ```
 
-- [ ] Один раз проверить восстановление из дампа (команда `pg_restore` из шага 11). Бэкап, из которого ни разу не восстанавливали, — не бэкап.
+- [ ] Проверить восстановление в отдельную временную базу, рабочую не трогаем. Бэкап, из которого ни разу не восстанавливали, — не бэкап.
+
+сервер, в `~/ssk-site`:
+```bash
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" restore_test'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d restore_test --exit-on-error' < "$(ls -t ~/backups/ssk-*.dump | head -1)"
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d restore_test -c "select count(*) from projects_project"'
+docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" restore_test'
+```
 
 ## 13. `delete_old_leads` по расписанию
 
