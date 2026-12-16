@@ -30,3 +30,25 @@ jobs:
       - run: uv run ruff check
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency: deploy
+    timeout-minutes: 15
+    env:
+      HOST: sskstaging.duckdns.org
+      HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDPVGul8D57C33FdEBKz5jSSH0whu/xDcxHSV0yQ95vk
+    steps:
+      - name: Update the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$HOST $HOST_KEY" > ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key)
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "deploy@$HOST" deploy
+      - name: Check that the site is up
+        run: curl -fsS -o /dev/null --retry 12 --retry-delay 5 --retry-all-errors "https://$HOST/"

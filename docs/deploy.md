@@ -357,18 +357,36 @@ docker compose exec -T web tar -xzf - -C /app < "$(ls -t ~/backups/ssk-media-*.t
 
 ---
 
-## Как обновлять сайт
+## Как обновляется сайт
 
-После мержа PR в `main`:
+Сам, после мержа в `main`: GitHub Actions прогоняет проверки (`check`), затем `deploy` заходит на сервер по SSH и запускает `scripts/deploy.sh`. Скрипт делает копию базы и фото, забирает код, пересобирает контейнеры. Последний шаг проверяет, что сайт отвечает.
+
+Миграции и `collectstatic` выполняются при старте `web` (они в `CMD` в `Dockerfile`). Пока `web` запускается, сайт несколько секунд отдаёт 502.
+
+`.env` автодеплой не меняет: новую настройку сначала добавить на сервере руками.
+
+### Настройка (один раз)
+
+Отдельный ключ только для выкатки. Не использовать свой личный.
+
+ПК:
+```powershell
+ssh-keygen -t ed25519 -N '""' -C "github-deploy" -f D:\dev\ssk-secrets\deploy_key
+```
+
+Открытый ключ — на сервер, в `~/.ssh/authorized_keys`, одной строкой. `command=` означает, что этот ключ умеет только запускать выкатку:
+```
+restrict,command="sh /home/deploy/ssk-site/scripts/deploy.sh" ssh-ed25519 AAAA... github-deploy
+```
+
+Закрытый ключ — в GitHub, секрет `DEPLOY_SSH_KEY`.
+
+### Если автодеплой не сработал
 
 сервер:
 ```bash
-cd ~/ssk-site
-git pull
-docker compose up -d --build
+sh ~/ssk-site/scripts/deploy.sh
 ```
-
-Миграции и `collectstatic` выполнятся сами при старте `web` (они в `CMD` в `Dockerfile`).
 
 ## Полезные команды
 
