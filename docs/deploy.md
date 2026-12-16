@@ -306,26 +306,25 @@ docker compose cp ~/media_backup/. web:/app/media
 
 **Зачем:** volume с базой живёт на одном диске. Удалил volume, сломался диск, ошибся с командой — данных нет.
 
-- [ ] Скрипт `scripts/backup_db.sh`: дамп базы с датой в имени в `~/backups`, старше 7 дней — удалить. Если дамп не удался, старые копии остаются.
+- [ ] Скрипт `scripts/backup.sh`: дамп базы и архив фото с датой в имени в `~/backups`, старше 7 дней — удалить. Если копия не удалась, старые остаются.
 
 сервер, в `~/ssk-site`:
 ```bash
-sh scripts/backup_db.sh && ls -lh ~/backups
+sh scripts/backup.sh && ls -lh ~/backups
 ```
 
 - [ ] Расписание: `crontab -e`, добавить строку (каждый день в 03:00):
 
 ```
-0 3 * * * sh /home/deploy/ssk-site/scripts/backup_db.sh >> /home/deploy/backup.log 2>&1
+0 3 * * * sh /home/deploy/ssk-site/scripts/backup.sh >> /home/deploy/backup.log 2>&1
 ```
 
-Фото (`media`) в дамп не входят, их копировать отдельно.
-
-- [ ] Копия вне сервера — решить куда (ПК, облако). Пока вручную:
+- [ ] Копия вне сервера: забирать на ПК. Копия на том же диске не спасает, если пропал сам сервер. В копиях лежат заявки, поэтому папка — вне репозитория.
 
 ПК:
 ```powershell
-scp deploy@<IP>:~/backups/* .\backups\
+New-Item -ItemType Directory -Force D:\dev\ssk-backups
+scp "deploy@<IP>:backups/ssk-*" D:\dev\ssk-backups\
 ```
 
 - [ ] Проверить восстановление в отдельную временную базу, рабочую не трогаем. Бэкап, из которого ни разу не восстанавливали, — не бэкап.
@@ -336,6 +335,13 @@ docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" restore_test'
 docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d restore_test --exit-on-error' < "$(ls -t ~/backups/ssk-*.dump | head -1)"
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d restore_test -c "select count(*) from projects_project"'
 docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" restore_test'
+```
+
+- [ ] Восстановить фото, если понадобится (файлы с теми же именами перезапишутся):
+
+сервер, в `~/ssk-site`:
+```bash
+docker compose exec -T web tar -xzf - -C /app < "$(ls -t ~/backups/ssk-media-*.tar.gz | head -1)"
 ```
 
 ## 13. `delete_old_leads` по расписанию
