@@ -17,5 +17,8 @@ def send_telegram_message(text):
             url, json={"chat_id": chat_id, "text": text}, timeout=5
         )
         response.raise_for_status()
-    except requests.RequestException:
-        logger.exception("Не удалось отправить сообщение в Telegram")
+    except requests.RequestException as error:
+        # Not logger.exception: the error text contains the URL with the bot token
+        logger.error(
+            "Не удалось отправить сообщение в Telegram: %s", type(error).__name__
+        )
