@@ -34,3 +34,14 @@ def test_send_telegram_message_survives_network_error(settings, mocker):
     mock_post.side_effect = requests.exceptions.ConnectionError()
     send_telegram_message("Hello")
     mock_post.assert_called_once()
+
+
+def test_send_telegram_message_hides_token_in_log(settings, mocker, caplog):
+    settings.TELEGRAM_BOT_TOKEN = "SECRETTOKEN123"
+    settings.TELEGRAM_CHAT_ID = "123"
+    mock_post = mocker.patch("leads.telegram.requests.post")
+    mock_post.side_effect = requests.exceptions.ConnectionError(
+        "url: /botSECRETTOKEN123/sendMessage"
+    )
+    send_telegram_message("hello")
+    assert "SECRETTOKEN123" not in caplog.text
