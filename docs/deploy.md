@@ -33,7 +33,14 @@
 
 **Зачем:** пароль можно подобрать, ключ — нет. Ключ — пара файлов: закрытый остаётся на ПК, открытый кладём на сервер.
 
-- [ ] Создать ключ. На вопрос о пути — Enter; парольную фразу лучше задать.
+- [ ] Проверить, нет ли ключа. Если в списке есть `id_ed25519` и `id_ed25519.pub`, ключ уже есть (например, для GitHub): новый **не создавать**, `ssh-keygen` перезапишет старый, и GitHub перестанет тебя пускать.
+
+ПК:
+```powershell
+ls $env:USERPROFILE\.ssh
+```
+
+- [ ] Если ключа нет, создать. На вопрос о пути — Enter; парольную фразу лучше задать.
 
 ПК:
 ```powershell
@@ -47,11 +54,18 @@ ssh-keygen -t ed25519 -C "ssk-vps"
 ssh root@<IP>
 ```
 
-- [ ] Выйти (`exit`) и положить открытый ключ на сервер. Спросит пароль root последний раз.
+- [ ] Выйти (`exit`) и скопировать открытый ключ на сервер. `scp` — копирование файла через SSH. Спросит пароль root.
 
 ПК:
 ```powershell
-type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@<IP> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+scp $env:USERPROFILE\.ssh\id_ed25519.pub root@<IP>:/root/key.pub
+```
+
+- [ ] Зайти (`ssh root@<IP>`) и дописать ключ в список разрешённых:
+
+сервер:
+```bash
+mkdir -p ~/.ssh && cat ~/key.pub >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys && rm ~/key.pub
 ```
 
 - [ ] Проверить: `ssh root@<IP>` пускает без пароля root (парольную фразу ключа спросит, если задавал).
@@ -83,11 +97,15 @@ chmod 700 /home/deploy/.ssh && chmod 600 /home/deploy/.ssh/authorized_keys
 
 - [ ] Запретить вход по паролю и под root.
 
+Файл называется `00-...`, а не `99-...`: SSH читает настройки по алфавиту, и **побеждает первое** значение. В Ubuntu у хостера уже лежит `50-cloud-init.conf` с `PasswordAuthentication yes`, и файл `99-...` он бы перебил.
+
 сервер:
 ```bash
-printf "PasswordAuthentication no\nPermitRootLogin no\n" > /etc/ssh/sshd_config.d/99-hardening.conf
-systemctl reload ssh
+printf "PasswordAuthentication no\nPermitRootLogin no\n" | sudo tee /etc/ssh/sshd_config.d/00-hardening.conf
+sudo sshd -t && sudo systemctl restart ssh
 ```
+
+`sshd -t` проверяет конфиг: с ошибкой в нём SSH не перезапустится и можно потерять доступ.
 
 - [ ] Ещё раз в новом окне: `ssh deploy@<IP>` пускает, `ssh root@<IP>` — нет. Дальше всё под `deploy`.
 
@@ -109,6 +127,18 @@ sudo ufw status
 ## 4. Swap
 
 **Зачем:** 1 ГБ памяти мало для `docker compose build`. Swap — запасная «память» на диске, медленная, но сборка не упадёт.
+
+- [ ] Сначала посмотреть, есть ли swap: `free -h`, строка `Swap:`. У нас хостер уже сделал `/swapfile` на 512 МБ, его увеличили до 2 ГБ. Включённый файл менять нельзя (`busy`), поэтому сначала выключить:
+
+сервер:
+```bash
+sudo swapoff /swapfile && sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+grep swap /etc/fstab
+```
+
+Строку в `/etc/fstab` в этом случае не добавлять: она уже есть, `grep` должен показать **одну** строку с `/swapfile`.
+
+- [ ] Если swap не было совсем:
 
 сервер:
 ```bash
@@ -199,16 +229,9 @@ docker compose logs web --tail 50
 
 У всех трёх сервисов статус `running`, у `db` — `(healthy)`.
 
-- [ ] Создать суперпользователя для админки:
+- [ ] Открыть `http://<домен>` — сайт открывается.
 
-сервер:
-```bash
-docker compose exec web uv run --no-dev python manage.py createsuperuser
-```
-
-- [ ] Открыть `http://<домен>` — сайт; `http://<домен>/<ADMIN_URL>` — админка.
-
-Форма заявки по HTTP может не отправляться: в `CSRF_TRUSTED_ORIGINS` уже стоит https. Это нормально до шага 8.
+Суперпользователя и вход в админку — только после HTTPS (шаг 9): по HTTP пароль админки летит открытым текстом.
 
 ## 8. HTTPS
 
@@ -271,36 +294,50 @@ HSTS сначала на час: браузер запомнит «только 
 сервер:
 ```bash
 docker compose up -d --force-recreate web
+docker compose restart nginx
 docker compose exec web uv run --no-dev python manage.py check --deploy
 ```
 
-Ожидаем `System check identified no issues`. Локально с такими значениями проверено 2026-12-11.
+`--force-recreate`, а не `restart`: `.env` читается, когда контейнер **создаётся**. `restart nginx`: новый `web` получает новый адрес, а nginx помнит старый, без этого будет 502.
+
+Ожидаем `System check identified no issues (2 silenced)`.
+
+- [ ] Теперь создать суперпользователя и открыть `https://<домен>/<ADMIN_URL>`:
+
+сервер:
+```bash
+docker compose exec web uv run --no-dev python manage.py createsuperuser
+```
 
 ## 10. Закрыть staging от поисковиков — отдельная задача в коде
 
-Staging не должен попасть в выдачу. `robots.txt` с `Disallow: /` — только просьба. Надёжнее пароль на весь сайт в nginx (`auth_basic`). Решим вместе с HTTPS.
+Staging не должен попасть в выдачу. `robots.txt` с `Disallow: /` — только просьба. Надёжнее пароль на весь сайт в nginx (`auth_basic`).
+
+Решение: пока не делаем. Ссылку на staging нигде не публикуем, поисковику неоткуда о нём узнать. Если ссылка куда-то попадёт, вернуться к этому шагу.
 
 ## 11. Перенос данных и фото (если нужно)
 
-Сейчас в локальной базе тестовые данные. Настоящие объекты даст компания, их можно сразу внести через админку на сервере. Перенос — только если локальные данные нужны.
+На ПК база SQLite, на сервере PostgreSQL: файл базы просто так не перенести. Django выгружает записи в JSON (`dumpdata`) и загружает обратно (`loaddata`).
 
-ПК, в папке проекта, при запущенном локальном compose:
+Переносим только услуги, объекты и отзывы. Заявки и локального пользователя не берём. Папка `D:\dev\ssk-transfer` — вне репозитория.
+
+ПК, в папке проекта. `PYTHONUTF8=1` нужен, иначе Windows запишет русский текст не в UTF-8 и сервер его не прочитает:
 ```powershell
-docker compose exec db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/ssk.dump'
-docker compose cp db:/tmp/ssk.dump .\ssk.dump
-docker compose cp web:/app/media .\media_backup
-scp .\ssk.dump deploy@<IP>:~/
-scp -r .\media_backup deploy@<IP>:~/
+$env:PYTHONUTF8 = 1
+New-Item -ItemType Directory -Force D:\dev\ssk-transfer
+uv run python manage.py dumpdata services projects --indent 2 -o D:\dev\ssk-transfer\data.json
+Copy-Item -Recurse media D:\dev\ssk-transfer\
+scp -r D:\dev\ssk-transfer deploy@<IP>:/home/deploy/
 ```
-
-Дамп не через `>`: PowerShell 5 при перенаправлении портит двоичный файл.
 
 сервер, в `~/ssk-site`:
 ```bash
-docker compose cp ~/ssk.dump db:/tmp/ssk.dump
-docker compose exec db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists /tmp/ssk.dump'
-docker compose cp ~/media_backup/. web:/app/media
+docker compose cp ~/ssk-transfer/data.json web:/tmp/data.json && docker compose exec web uv run --no-dev python manage.py loaddata /tmp/data.json
+docker compose cp ~/ssk-transfer/media/. web:/app/media/
 ```
+
+- `loaddata` **перезаписывает** записи с теми же номерами (`pk`).
+- В базе лежит только путь к фото, сами файлы копируются отдельно.
 
 ## 12. Бэкапы по расписанию
 
@@ -395,8 +432,9 @@ sh ~/ssk-site/scripts/deploy.sh
 | Команда | Что делает |
 |---|---|
 | `docker compose ps` | какие контейнеры работают |
-| `docker compose logs web --tail 100 -f` | логи Django, `Ctrl+C` — выйти |
-| `docker compose restart web` | перезапустить Django |
+| `docker compose logs web --tail 100 -f` | логи Django, `Ctrl+C` — выйти. При пересоздании контейнера старые логи пропадают |
+| `docker compose restart web` | перезапустить Django (`.env` не перечитает) |
+| `docker compose up -d --force-recreate web` + `docker compose restart nginx` | применить изменения в `.env` |
 | `docker compose exec web sh` | зайти внутрь контейнера |
 | `docker compose exec db psql -U ssk -d ssk` | консоль базы |
 | `df -h`, `free -h` | место на диске, память |
