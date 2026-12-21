@@ -1,4 +1,4 @@
-# СанСтройКап — сайт строительной компании
+# СанСтройКап — сайт строительной компании (https://sskstaging.duckdns.org/#contacts)
 
 ![CI](https://github.com/GlebTrifonov/ssk-site/actions/workflows/ci.yml/badge.svg)
 
