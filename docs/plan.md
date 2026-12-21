@@ -137,7 +137,7 @@
 
 - [ ] Миниатюры для карточек объектов (сейчас в карточку 280×180 грузится фото 1600 px)
 - [ ] Контейнер не от root (`USER` в `Dockerfile`)
-- [ ] Мониторинг ошибок (письма `ADMINS` или Telegram) и проверка доступности (UptimeRobot)
+- [x] Уведомления об ошибках 5xx в Telegram (`config/log_handlers.py`)
 - [x] CI: `makemigrations --check --dry-run`; Dependabot
 - [x] nginx: `server_tokens off`
 - [x] nginx: редирект http → https (PR #44)
