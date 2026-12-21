@@ -1,30 +1,49 @@
-# СанСтройКап — сайт строительной компании (https://sskstaging.duckdns.org/#contacts)
+# СанСтройКап — сайт строительной компании
 
 ![CI](https://github.com/GlebTrifonov/ssk-site/actions/workflows/ci.yml/badge.svg)
 
 Сайт-визитка строительной компании из Гродно: услуги, выполненные объекты с фотогалереей, отзывы клиентов и форма заявки с уведомлением в Telegram.
 
+**Тестовый сайт:** https://sskstaging.duckdns.org — данные и фото для примера, не настоящие. Пожалуйста, не оставляйте в форме реальные контакты.
+
 ## Возможности
 
 - Услуги, объекты и отзывы управляются через админку Django, на сайте показываются только активные
-- Галерея объекта: несколько фото, при загрузке уменьшаются до 1600 px
-- Форма заявки с проверкой телефона
+- Галерея объекта: несколько фото, при загрузке уменьшаются до 1600 px и поворачиваются по EXIF
+- Форма заявки: проверка телефона, согласие на обработку персональных данных, защита от спама (скрытое поле и лимит запросов в nginx)
 - Уведомление о новой заявке в Telegram; сбой Telegram не мешает сохранить заявку
+- Заявки старше года удаляются автоматически (срок из политики обработки данных)
+- SEO: мета-теги, Open Graph, `sitemap.xml`, `robots.txt`, разметка организации
 
 ## Стек
 
 - **Backend:** Python 3.12, Django 5.2, PostgreSQL 17
 - **Frontend:** шаблоны Django, Bootstrap 5
-- **Инфраструктура:** Docker, docker-compose, gunicorn, nginx
-- **Качество:** pytest + pytest-django, ruff, pre-commit, GitHub Actions (линтер и тесты на PostgreSQL при каждом пуше)
+- **Инфраструктура:** Docker Compose, gunicorn, nginx, Let's Encrypt, VPS на Ubuntu 24.04
+- **CI/CD:** GitHub Actions — проверки на PostgreSQL и автоматический деплой; Dependabot
+- **Качество:** pytest, ruff, pre-commit
 - **Зависимости:** uv
 
 ## Архитектура
 
 ```
-браузер → nginx :80 ─┬─ /static/, /media/ → файлы из volume
-                     └─ остальное → gunicorn → Django → PostgreSQL
+браузер → nginx ─┬─ /static/, /media/ → файлы из volume
+                 └─ остальное → gunicorn → Django → PostgreSQL
 ```
+
+Локально nginx слушает порт 80. На сервере `docker-compose.https.yml` добавляет порт 443 и certbot, HTTP перенаправляется на HTTPS. Снаружи доступен только nginx: порты Django и базы не опубликованы.
+
+## Деплой
+
+```
+мерж в main → проверки → SSH на сервер → копия базы и фото → git pull → пересборка → проверка, что сайт отвечает
+```
+
+- Выкатка идёт отдельным SSH-ключом, который умеет только запускать `scripts/deploy.sh`.
+- Копия базы и фото (`scripts/backup.sh`) делается каждую ночь и перед каждой выкаткой, хранится 7 дней.
+- Сертификат продлевается автоматически.
+
+Настройка сервера с нуля и восстановление из копии: [docs/deploy.md](docs/deploy.md).
 
 ## Запуск в Docker
 
@@ -36,39 +55,16 @@ cd ssk-site
 cp .env.example .env
 ```
 
-Заполните `.env`: `SECRET_KEY` и `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`. Переменные Telegram можно оставить пустыми — уведомления будут выключены.
+Заполните в `.env` `SECRET_KEY`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`. Переменные Telegram можно оставить пустыми — уведомления будут выключены.
 
 ```bash
 docker compose up -d --build
-docker compose exec web uv run --no-dev python manage.py migrate
 docker compose exec web uv run --no-dev python manage.py createsuperuser
 ```
 
-Сайт: http://localhost, админка: http://localhost/admin/
+Миграции применяются сами при старте `web`. Если вторая команда сообщает, что таблицы нет, подождите несколько секунд и повторите.
 
-## Бэкап и восстановление базы
-
-Вместо `<POSTGRES_USER>` и `<POSTGRES_DB>` — значения из `.env`. Дампы (`*.sql`) содержат персональные данные и в git не попадают.
-
-Бэкап: дамп пишется внутри контейнера и копируется на компьютер.
-
-```bash
-docker compose exec db pg_dump -U <POSTGRES_USER> -d <POSTGRES_DB> -f /tmp/backup.sql
-docker compose cp db:/tmp/backup.sql ./backup.sql
-```
-
-> В Windows PowerShell 5.1 не перенаправляйте вывод через `>`: файл сохранится в UTF-16, и восстановиться из него не получится.
-
-Проверка восстановления в отдельную базу (основная не затрагивается):
-
-```bash
-docker compose exec db createdb -U <POSTGRES_USER> restore_test
-docker compose exec db psql -U <POSTGRES_USER> -d restore_test -f /tmp/backup.sql
-docker compose exec db psql -U <POSTGRES_USER> -d restore_test -c "select count(*) from services_service;"
-docker compose exec db dropdb -U <POSTGRES_USER> restore_test
-```
-
-Если файла нет в контейнере, сначала скопируйте его: `docker compose cp ./backup.sql db:/tmp/backup.sql`.
+Сайт: http://localhost. Админка: http://localhost/ и дальше значение `ADMIN_URL` из `.env`.
 
 ## Локальная разработка
 
